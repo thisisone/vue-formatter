@@ -10,7 +10,7 @@ interface LanguageDefinition {
   to_one_line: (text: string) => OneLineResult;
 }
 
-/** 새 형식은 types.ts 의 CodeLanguage 와 여기에 추가하면 검색란에도 나옴 */
+/** 새 형식은 types.ts 의 CODE_LANGUAGES 와 여기에 추가하면 검색란에도 나옴 */
 export const LANGUAGES: Record<CodeLanguage, LanguageDefinition> = {
   json: {
     label: "JSON",

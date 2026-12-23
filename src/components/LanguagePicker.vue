@@ -6,6 +6,8 @@ import type { CodeLanguage } from "../format";
 import { t } from "../i18n";
 
 const model = defineModel<CodeLanguage>({ required: true });
+// 이미 선택된 형식을 다시 골라도 알림 (v-model 은 값이 바뀔 때만 알림)
+const emit = defineEmits<{ select: [value: CodeLanguage] }>();
 
 const query = ref("");
 const open = ref(false);
@@ -27,6 +29,7 @@ const on_input = (event: Event) => {
 };
 const select = (value: CodeLanguage) => {
   model.value = value;
+  emit("select", value);
   close();
 };
 

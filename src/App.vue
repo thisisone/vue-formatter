@@ -9,9 +9,12 @@ import {
 import CodeEditor from "./components/CodeEditor.vue";
 import LanguagePicker from "./components/LanguagePicker.vue";
 import ThemeToggle from "./components/ThemeToggle.vue";
+import ToolIcon from "./components/ToolIcon.vue";
 import { format_code, LANGUAGES, to_one_line } from "./format";
 import type { CodeLanguage, FormatError } from "./format";
 import { language, t } from "./i18n";
+import { language_from_url, set_language_url } from "./route";
+import { BUILD_DATE, VERSION } from "./ver";
 
 /** 오류가 아주 많을 때 목록에 보여줄 최대 개수 (줄 강조는 전부 표시) */
 const MAX_LISTED_ERRORS = 50;
@@ -20,7 +23,10 @@ document.documentElement.lang = language;
 document.title = t("appTitle");
 
 const draft = load_draft();
-const code_language = ref<CodeLanguage>(draft?.code_language ?? "json");
+// 주소에 적힌 형식 → 저장된 형식 → JSON 순서로 고름
+const code_language = ref<CodeLanguage>(
+  language_from_url() ?? draft?.code_language ?? "json"
+);
 const source = ref(draft?.source ?? "");
 const autosave = ref(is_autosave_enabled());
 /** 정렬된 상태 → 버튼이 "한줄로" 로 바뀜 */
@@ -43,6 +49,13 @@ watch(
   { flush: "sync" }
 );
 
+const show_errors = async (found: FormatError[]) => {
+  errors.value = found;
+  status.value = "";
+  await nextTick();
+  editor.value?.go_to_line(found[0].line);
+};
+
 const run_format = async () => {
   const result = format_code(
     before_one_line ?? source.value,
@@ -57,27 +70,43 @@ const run_format = async () => {
     await nextTick();
     editor.value?.scroll_to_top();
   } else {
-    errors.value = result.errors;
-    status.value = "";
-    await nextTick();
-    editor.value?.go_to_line(result.errors[0].line);
+    await show_errors(result.errors);
   }
 };
 
-const run_one_line = () => {
-  const formatted = source.value;
+const run_one_line = async () => {
+  // 이미 한 줄이면 되돌릴 코드를 덮어쓰지 않도록 그대로 둠
+  if (before_one_line !== null) {
+    status.value = t("oneLineDone");
+    return;
+  }
+  // 정렬하지 않고 바로 눌러도 해석 가능한지 먼저 확인
+  let formatted = source.value;
+  if (!is_formatted.value) {
+    const checked = format_code(formatted, code_language.value, language);
+    if (!checked.ok) return show_errors(checked.errors);
+    formatted = checked.text;
+  }
   const result = to_one_line(formatted, code_language.value);
   if (!result) {
     status.value = t("oneLineFailed");
     return;
   }
   source.value = result.text;
+  errors.value = [];
   is_formatted.value = false;
   before_one_line = formatted;
   status.value = t(
     result.comments_removed ? "oneLineCommentsRemoved" : "oneLineDone"
   );
 };
+
+// 안내 문구는 편집기 위에 잠깐 떴다가 사라짐
+let status_timer: ReturnType<typeof setTimeout> | undefined;
+watch(status, (message) => {
+  clearTimeout(status_timer);
+  if (message) status_timer = setTimeout(() => (status.value = ""), 4000);
+});
 
 const save = () => {
   if (!autosave.value) return;
@@ -111,6 +140,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   clearTimeout(save_timer);
+  clearTimeout(status_timer);
   window.removeEventListener("pagehide", save);
   document.removeEventListener("visibilitychange", on_visibility_change);
 });
@@ -130,12 +160,34 @@ const copy = async () => {
   <!-- 화면 전체를 쓰고, 도구 줄과 오류 목록을 뺀 나머지를 편집기가 모두 차지함 -->
   <main class="relative z-10 flex h-dvh flex-col gap-2 p-2">
     <header class="flex flex-wrap items-center gap-2">
-      <div class="mr-2 flex items-center gap-2">
+      <div class="flex items-center gap-2">
         <img src="/icon-192.png" alt="" width="32" height="32" class="rounded-lg" />
         <h1 class="text-gradient text-xl font-extrabold">{{ t("appTitle") }}</h1>
+        <span class="text-muted text-xs" :title="BUILD_DATE">v{{ VERSION }}</span>
       </div>
-      <LanguagePicker v-model="code_language" />
-      <p v-if="status" class="text-muted text-sm" role="status">{{ status }}</p>
+      <div class="flex items-center gap-1">
+        <button
+          type="button"
+          class="btn tool"
+          :disabled="!source.trim()"
+          :aria-label="t('indent')"
+          :title="t('indent')"
+          @click="run_format"
+        >
+          <ToolIcon name="indent" />
+        </button>
+        <button
+          type="button"
+          class="btn tool"
+          :disabled="!source.trim()"
+          :aria-label="t('oneLine')"
+          :title="t('oneLine')"
+          @click="run_one_line"
+        >
+          <ToolIcon name="one-line" />
+        </button>
+      </div>
+      <LanguagePicker v-model="code_language" @select="set_language_url" />
       <div class="ml-auto flex items-center gap-2">
         <label
           class="flex cursor-pointer items-center gap-1.5 text-sm whitespace-nowrap"
@@ -199,10 +251,38 @@ const copy = async () => {
         <li v-if="errors.length > MAX_LISTED_ERRORS" class="px-2">…</li>
       </ul>
     </div>
+    <p class="toast" role="status">{{ status }}</p>
   </main>
 </template>
 
 <style scoped>
+.tool {
+  height: 2.25rem;
+  padding: 0 0.35rem;
+  border-radius: 0.6rem;
+  color: #334155;
+}
+:root[data-theme="dark"] .tool {
+  color: #e2e8f0;
+}
+/* 자리를 차지하지 않아 문구가 떠도 편집기 크기가 그대로임 */
+.toast {
+  position: fixed;
+  right: 2rem;
+  bottom: 1.75rem;
+  z-index: 30;
+  max-width: calc(100vw - 4rem);
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--brand-1);
+  border-radius: 0.6rem;
+  background: var(--card-solid);
+  box-shadow: var(--shadow);
+  font-size: 0.875rem;
+  pointer-events: none;
+}
+.toast:empty {
+  visibility: hidden;
+}
 .errors {
   flex: none;
   padding: 0.5rem 0.75rem;

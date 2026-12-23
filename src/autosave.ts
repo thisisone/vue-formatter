@@ -10,10 +10,10 @@ export interface Draft {
   code_language: CodeLanguage;
 }
 
-/** 저장소를 쓸 수 없는 환경이면 꺼진 것으로 봄 */
+/** 기본은 켜짐. 직접 껐거나 저장소를 쓸 수 없는 환경이면 꺼진 것으로 봄 */
 export const is_autosave_enabled = () => {
   try {
-    return localStorage.getItem(ENABLED_KEY) === "on";
+    return localStorage.getItem(ENABLED_KEY) !== "off";
   } catch {
     return false;
   }
@@ -25,7 +25,7 @@ export const set_autosave_enabled = (enabled: boolean) => {
     if (enabled) {
       localStorage.setItem(ENABLED_KEY, "on");
     } else {
-      localStorage.removeItem(ENABLED_KEY);
+      localStorage.setItem(ENABLED_KEY, "off");
       localStorage.removeItem(DRAFT_KEY);
     }
     return true;

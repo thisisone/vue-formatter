@@ -1,4 +1,6 @@
-export type CodeLanguage = "json" | "yaml";
+/** 이름이 주소(/json, /yaml)로도 쓰임 */
+export const CODE_LANGUAGES = ["json", "yaml"] as const;
+export type CodeLanguage = (typeof CODE_LANGUAGES)[number];
 export type MessageLanguage = "ko" | "en";
 
 export interface FormatError {
