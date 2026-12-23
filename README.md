@@ -1,0 +1,19 @@
+# vue-formatter
+
+json yaml 줄맞춤 해주는 기능
+가칭: Indent Clean
+
+github
+https://github.com/thisisone/vue-formatter
+
+firebase 콘솔
+https://console.firebase.google.com/project/vue-formatter/overview?hl=ko&fb_gclid=CjwKCAiA_63ZBhBpEiwASTBhpL3DaadZxD-Q6dPFTejPjZjrTwruzKJcqADZgTN1oSLPpxNKhH1O9RoCsO0QAvD_BwE&fb_utm_campaign=Cloud-SS-DR-Firebase-FY26-global-gsem-1713590&fb_utm_content=text-ad&fb_utm_medium=cpc&fb_utm_source=google&fb_utm_term=KW_firebase%20console
+
+출력 페이지
+https://vue-senddata.web.app
+
+# 빌드 이력
+
+## v1 - 2026-12-23
+
+- 시작
