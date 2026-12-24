@@ -71,7 +71,8 @@ const on_keydown = (event: KeyboardEvent) => {
           open && matches.length ? `language-${matches[active_index]}` : undefined
         "
         :aria-label="t('searchLanguage')"
-        :placeholder="t('searchLanguage')"
+        :title="t('searchLanguage')"
+        :placeholder="t('search')"
         @input="on_input"
         @focus="show"
         @click="show"
@@ -118,9 +119,9 @@ const on_keydown = (event: KeyboardEvent) => {
   font-weight: 700;
 }
 .search {
-  width: 9rem;
+  width: 4.5rem;
   height: 2rem;
-  padding: 0 0.7rem;
+  padding: 0 0.5rem;
   border-radius: 0.6rem;
   font-size: 0.875rem;
 }
@@ -154,12 +155,6 @@ const on_keydown = (event: KeyboardEvent) => {
   .option.is-active {
     outline: 2px solid Highlight;
     outline-offset: -2px;
-  }
-}
-/* 좁은 화면에서 제목과 한 줄에 들어가게 해서 편집기 공간 확보 */
-@media (max-width: 480px) {
-  .search {
-    width: 6.5rem;
   }
 }
 </style>

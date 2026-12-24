@@ -177,7 +177,7 @@ const copy = async () => {
   <div class="glow" aria-hidden="true" />
   <!-- 화면 전체를 쓰고, 도구 줄과 오류 목록을 뺀 나머지를 편집기가 모두 차지함 -->
   <main class="relative z-10 flex h-dvh flex-col gap-2 p-2">
-    <header class="flex flex-wrap items-center gap-2">
+    <header class="toolbar flex flex-wrap items-center gap-2">
       <div class="flex items-center gap-2">
         <img src="/icon-192.png" alt="" width="32" height="32" class="rounded-lg" />
         <h1 class="text-gradient text-xl font-extrabold">{{ t("appTitle") }}</h1>
@@ -196,7 +196,7 @@ const copy = async () => {
         </button>
         <button
           type="button"
-          class="btn tool"
+          class="btn tool relative"
           :disabled="
             !source.trim() || !LANGUAGES[code_language].has_comma_style
           "
@@ -288,17 +288,28 @@ const copy = async () => {
 </template>
 
 <style scoped>
+/* 상단바 전체를 비율 그대로 줄여 편집기 공간 확보 */
+.toolbar {
+  zoom: 0.75;
+}
 /* 옆의 형식 표시, 검색란과 같은 높이 */
 .tool {
   height: 2rem;
-  gap: 0.2rem;
   padding: 0 0.35rem;
   border-radius: 0.6rem;
   color: #334155;
 }
+/* 아이콘 위 오른쪽 아래에 겹쳐서 자리를 차지하지 않음 */
 .tool-version {
-  font-size: 0.75rem;
-  font-weight: 700;
+  position: absolute;
+  right: 0.2rem;
+  bottom: 0.1rem;
+  padding: 0 0.15rem;
+  border-radius: 0.25rem;
+  background: var(--card-solid);
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 1;
 }
 :root[data-theme="dark"] .tool {
   color: #e2e8f0;
