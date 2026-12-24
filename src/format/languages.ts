@@ -1,12 +1,24 @@
 import { format_json, json_to_one_line } from "./json";
 import { format_yaml, yaml_to_one_line } from "./yaml";
-import type { CodeLanguage, FormatResult, MessageLanguage, OneLineResult } from "./types";
+import type {
+  CodeLanguage,
+  CommaStyle,
+  FormatResult,
+  MessageLanguage,
+  OneLineResult,
+} from "./types";
 
 interface LanguageDefinition {
   label: string;
   /** 이름 말고도 검색에 걸릴 단어 (소문자) */
   keywords: string[];
-  format: (text: string, message_language: MessageLanguage) => FormatResult;
+  /** 콤마 위치를 고를 수 있는 형식인지 */
+  has_comma_style: boolean;
+  format: (
+    text: string,
+    message_language: MessageLanguage,
+    comma_style: CommaStyle
+  ) => FormatResult;
   to_one_line: (text: string) => OneLineResult;
 }
 
@@ -15,12 +27,14 @@ export const LANGUAGES: Record<CodeLanguage, LanguageDefinition> = {
   json: {
     label: "JSON",
     keywords: ["제이슨"],
+    has_comma_style: true,
     format: format_json,
     to_one_line: (text) => ({ text: json_to_one_line(text), comments_removed: false }),
   },
   yaml: {
     label: "YAML",
     keywords: ["yml", "야믈", "야물"],
+    has_comma_style: false,
     format: format_yaml,
     to_one_line: yaml_to_one_line,
   },

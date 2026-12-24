@@ -106,7 +106,10 @@ const on_keydown = (event: KeyboardEvent) => {
 
 <style scoped>
 .current {
-  padding: 0.3rem 0.7rem;
+  display: flex;
+  align-items: center;
+  height: 2rem;
+  padding: 0 0.7rem;
   border: 1px solid var(--brand-1);
   border-radius: 0.6rem;
   background: var(--brand-soft);
@@ -116,7 +119,8 @@ const on_keydown = (event: KeyboardEvent) => {
 }
 .search {
   width: 9rem;
-  padding: 0.3rem 0.7rem;
+  height: 2rem;
+  padding: 0 0.7rem;
   border-radius: 0.6rem;
   font-size: 0.875rem;
 }

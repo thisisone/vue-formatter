@@ -1,6 +1,6 @@
 import { createScanner, format, printParseErrorCode, visit } from "jsonc-parser";
 import type { Edit } from "jsonc-parser";
-import type { FormatError, FormatResult, MessageLanguage } from "./types";
+import type { CommaStyle, FormatError, FormatResult, MessageLanguage } from "./types";
 
 const TRAILING_COMMA = { ko: "마지막 항목 뒤에 쉼표(,)가 있습니다.", en: "Trailing comma." };
 const UNKNOWN = { ko: "JSON으로 해석할 수 없습니다.", en: "Invalid JSON." };
@@ -72,7 +72,11 @@ const apply_edits = (text: string, edits: Edit[]) => {
   return parts.join("");
 };
 
-export const format_json = (text: string, language: MessageLanguage): FormatResult => {
+export const format_json = (
+  text: string,
+  language: MessageLanguage,
+  comma_style: CommaStyle
+): FormatResult => {
   const errors: FormatError[] = [];
 
   visit(
@@ -104,7 +108,10 @@ export const format_json = (text: string, language: MessageLanguage): FormatResu
 
   // 글자 그대로 두고 공백만 고침 → 큰 숫자나 1.0 같은 표기가 바뀌지 않음
   const edits = format(text, undefined, { insertSpaces: true, tabSize: 2, eol: "\n" });
-  return { ok: true, text: apply_edits(text, edits).trim() + "\n" };
+  const formatted = apply_edits(text, edits).trim() + "\n";
+  if (comma_style === "end") return { ok: true, text: formatted };
+  // JSON 문자열 안에는 줄바꿈이 올 수 없으므로 줄 끝의 콤마는 항상 항목 사이의 콤마임
+  return { ok: true, text: formatted.replace(/,\n( *)/g, "\n$1, ") };
 };
 
 /** 해석 가능한 JSON 에서 공백만 뺌 (값의 표기는 그대로) */

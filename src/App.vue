@@ -6,12 +6,13 @@ import {
   save_draft,
   set_autosave_enabled,
 } from "./autosave";
+import { load_comma_style, save_comma_style } from "./comma-style";
 import CodeEditor from "./components/CodeEditor.vue";
 import LanguagePicker from "./components/LanguagePicker.vue";
 import ThemeToggle from "./components/ThemeToggle.vue";
 import ToolIcon from "./components/ToolIcon.vue";
 import { format_code, LANGUAGES, to_one_line } from "./format";
-import type { CodeLanguage, FormatError } from "./format";
+import type { CodeLanguage, CommaStyle, FormatError } from "./format";
 import { language, t } from "./i18n";
 import { language_from_url, set_language_url } from "./route";
 import { BUILD_DATE, VERSION } from "./ver";
@@ -27,6 +28,8 @@ const draft = load_draft();
 const code_language = ref<CodeLanguage>(
   language_from_url() ?? draft?.code_language ?? "json"
 );
+/** 마지막에 누른 들여쓰기 방식. 오른쪽 "정렬하기" 버튼도 이 방식을 따름 */
+const comma_style = ref<CommaStyle>(load_comma_style());
 const source = ref(draft?.source ?? "");
 const autosave = ref(is_autosave_enabled());
 /** 정렬된 상태 → 버튼이 "한줄로" 로 바뀜 */
@@ -60,7 +63,8 @@ const run_format = async () => {
   const result = format_code(
     before_one_line ?? source.value,
     code_language.value,
-    language
+    language,
+    comma_style.value
   );
   if (result.ok) {
     source.value = result.text;
@@ -74,6 +78,15 @@ const run_format = async () => {
   }
 };
 
+/** 들여쓰기 버튼: 콤마 위치를 정하고 정렬 */
+const run_indent = (style: CommaStyle) => {
+  if (LANGUAGES[code_language.value].has_comma_style) {
+    comma_style.value = style;
+    save_comma_style(style);
+  }
+  return run_format();
+};
+
 const run_one_line = async () => {
   // 이미 한 줄이면 되돌릴 코드를 덮어쓰지 않도록 그대로 둠
   if (before_one_line !== null) {
@@ -83,7 +96,12 @@ const run_one_line = async () => {
   // 정렬하지 않고 바로 눌러도 해석 가능한지 먼저 확인
   let formatted = source.value;
   if (!is_formatted.value) {
-    const checked = format_code(formatted, code_language.value, language);
+    const checked = format_code(
+      formatted,
+      code_language.value,
+      language,
+      comma_style.value
+    );
     if (!checked.ok) return show_errors(checked.errors);
     formatted = checked.text;
   }
@@ -172,9 +190,22 @@ const copy = async () => {
           :disabled="!source.trim()"
           :aria-label="t('indent')"
           :title="t('indent')"
-          @click="run_format"
+          @click="run_indent('end')"
         >
           <ToolIcon name="indent" />
+        </button>
+        <button
+          type="button"
+          class="btn tool"
+          :disabled="
+            !source.trim() || !LANGUAGES[code_language].has_comma_style
+          "
+          :aria-label="t('indentV2')"
+          :title="t('indentV2')"
+          @click="run_indent('start')"
+        >
+          <ToolIcon name="indent" />
+          <span class="tool-version">v2</span>
         </button>
         <button
           type="button"
@@ -224,6 +255,7 @@ const copy = async () => {
     <CodeEditor
       ref="editor"
       v-model="source"
+      :tab-text="code_language === 'yaml' ? '  ' : '\t'"
       :errors="errors"
       :placeholder="
         t('placeholder', { language: LANGUAGES[code_language].label })
@@ -256,11 +288,17 @@ const copy = async () => {
 </template>
 
 <style scoped>
+/* 옆의 형식 표시, 검색란과 같은 높이 */
 .tool {
-  height: 2.25rem;
+  height: 2rem;
+  gap: 0.2rem;
   padding: 0 0.35rem;
   border-radius: 0.6rem;
   color: #334155;
+}
+.tool-version {
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 :root[data-theme="dark"] .tool {
   color: #e2e8f0;

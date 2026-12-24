@@ -8,7 +8,12 @@ import { t } from "../i18n";
 const LINE_HEIGHT = 22;
 const PADDING = 12;
 
-const props = defineProps<{ errors: FormatError[]; placeholder: string }>();
+const props = defineProps<{
+  errors: FormatError[];
+  placeholder: string;
+  /** 탭 키를 누르면 넣을 글자. YAML 은 들여쓰기에 탭 문자를 쓸 수 없어 공백을 씀 */
+  tabText: string;
+}>();
 const model = defineModel<string>({ required: true });
 
 const textarea = ref<HTMLTextAreaElement>();
@@ -70,6 +75,64 @@ const scroll_to_top = () => {
   textarea.value?.scrollTo(0, 0);
   measure();
 };
+/** 실행 취소(Ctrl+Z)가 되도록 브라우저의 입력 명령으로 바꿈 */
+const replace_range = (start: number, end: number, text: string) => {
+  const element = textarea.value!;
+  element.setSelectionRange(start, end);
+  const done = text
+    ? document.execCommand("insertText", false, text)
+    : document.execCommand("delete");
+  if (!done) {
+    element.setRangeText(text, start, end, "end");
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+};
+
+/** Esc 를 누른 직후의 탭은 원래대로 다음 버튼으로 이동 (키보드만 쓰는 경우 편집기에 갇히지 않게) */
+let leave_on_tab = false;
+const on_keydown = (event: KeyboardEvent) => {
+  if (event.key === "Escape") {
+    leave_on_tab = true;
+    return;
+  }
+  // Shift+Tab 을 누르려고 Shift 를 먼저 눌러도 Esc 상태를 유지
+  if (event.key === "Shift") return;
+  const leaving = leave_on_tab;
+  leave_on_tab = false;
+  if (event.key !== "Tab" || leaving || event.isComposing) return;
+  if (event.ctrlKey || event.altKey || event.metaKey) return;
+  event.preventDefault();
+
+  const element = textarea.value!;
+  const { value, selectionStart: start, selectionEnd: end } = element;
+  const has_lines = value.slice(start, end).includes("\n");
+  if (!event.shiftKey && !has_lines) {
+    replace_range(start, end, props.tabText);
+    return;
+  }
+
+  // 여러 줄을 선택했거나 Shift+Tab 이면 줄 단위로 들여쓰기 / 내어쓰기
+  const from = value.lastIndexOf("\n", start - 1) + 1;
+  // 다음 줄 맨 앞까지 선택된 경우 그 줄은 빼고 처리
+  const last = has_lines && value[end - 1] === "\n" ? end - 1 : end;
+  const next_break = value.indexOf("\n", last);
+  const to = next_break < 0 ? value.length : next_break;
+  const before = value.slice(from, to);
+  const after = before
+    .split("\n")
+    .map((line) =>
+      event.shiftKey ? line.replace(/^(\t| {1,2})/, "") : line && props.tabText + line
+    )
+    .join("\n");
+  if (after === before) return;
+  replace_range(from, to, after);
+  if (has_lines) {
+    element.setSelectionRange(from, from + after.length);
+  } else {
+    const removed = before.length - after.length;
+    element.setSelectionRange(Math.max(from, start - removed), Math.max(from, end - removed));
+  }
+};
 defineExpose({ go_to_line, scroll_to_top });
 
 onMounted(() => {
@@ -116,6 +179,8 @@ onBeforeUnmount(() => observer?.disconnect());
         :aria-label="t('editor')"
         :aria-invalid="errors.length > 0"
         :placeholder="placeholder"
+        @keydown="on_keydown"
+        @blur="leave_on_tab = false"
         @scroll="measure"
       />
     </div>

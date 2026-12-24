@@ -2,6 +2,8 @@
 export const CODE_LANGUAGES = ["json", "yaml"] as const;
 export type CodeLanguage = (typeof CODE_LANGUAGES)[number];
 export type MessageLanguage = "ko" | "en";
+/** 항목 사이 콤마 위치. end: 줄 끝, start: 다음 줄 앞 */
+export type CommaStyle = "end" | "start";
 
 export interface FormatError {
   /** 1부터 시작하는 줄 번호 */
